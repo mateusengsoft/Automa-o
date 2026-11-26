@@ -1,0 +1,31 @@
+{
+  "help": "https://dadosabertos.aneel.gov.br/api/3/action/help_show?name=resource_show",
+  "success": true,
+  "result": {
+    "cache_last_updated": null,
+    "cache_url": null,
+    "created": "2023-03-01T18:47:38.212049",
+    "datastore_active": false,
+    "datastore_contains_all_records_of_source_file": false,
+    "description": "",
+    "format": "PDF",
+    "hash": "",
+    "id": "f6babd6e-c21f-4854-8288-d83ba4a08f1d",
+    "last_modified": "2026-06-12T17:17:30.405044",
+    "metadata_modified": "2026-06-12T17:17:30.443696",
+    "mimetype": "application/pdf",
+    "mimetype_inner": null,
+    "name": "Dicionário de dados - Acionamento",
+    "package_id": "7f43a020-6dc5-44b8-80b4-d97eaa94436c",
+    "position": 2,
+    "resource_type": null,
+    "size": 156614,
+    "state": "active",
+    "url": "https://dadosabertos.aneel.gov.br/dataset/7f43a020-6dc5-44b8-80b4-d97eaa94436c/resource/f6babd6e-c21f-4854-8288-d83ba4a08f1d/download/dm-bandeira-tarifaria-acionamento.pdf",
+    "url_type": "upload",
+    "tracking_summary": {
+      "total": 45,
+      "recent": 2
+    }
+  }
+}

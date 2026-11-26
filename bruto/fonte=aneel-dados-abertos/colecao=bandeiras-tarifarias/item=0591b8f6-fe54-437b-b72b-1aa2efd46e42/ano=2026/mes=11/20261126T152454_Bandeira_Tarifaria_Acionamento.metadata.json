@@ -1,0 +1,38 @@
+{
+  "help": "https://dadosabertos.aneel.gov.br/api/3/action/help_show?name=resource_show",
+  "success": true,
+  "result": {
+    "cache_last_updated": null,
+    "cache_url": null,
+    "ckan_url": "https://dadosabertos.aneel.gov.br",
+    "created": "2023-03-01T18:48:13.651697",
+    "datastore_active": true,
+    "datastore_contains_all_records_of_source_file": true,
+    "description": null,
+    "format": "CSV",
+    "hash": "f69dd7b513651514f150a796c5855760",
+    "id": "0591b8f6-fe54-437b-b72b-1aa2efd46e42",
+    "ignore_hash": false,
+    "last_modified": "2026-11-23T08:05:53.171015",
+    "metadata_modified": "2026-11-23T08:05:56.343669",
+    "mimetype": "text/csv",
+    "mimetype_inner": null,
+    "name": "Bandeira Tarifária - Acionamento",
+    "original_url": "https://dadosabertos.aneel.gov.br/dataset/7f43a020-6dc5-44b8-80b4-d97eaa94436c/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42/download/bandeira-tarifaria-acionamento.csv",
+    "package_id": "7f43a020-6dc5-44b8-80b4-d97eaa94436c",
+    "position": 3,
+    "queue_name": "default",
+    "resource_id": "0591b8f6-fe54-437b-b72b-1aa2efd46e42",
+    "resource_type": null,
+    "set_url_type": false,
+    "size": 6499,
+    "state": "active",
+    "task_created": "2026-11-23 08:05:53.293670",
+    "url": "https://dadosabertos.aneel.gov.br/dataset/7f43a020-6dc5-44b8-80b4-d97eaa94436c/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42/download/bandeira-tarifaria-acionamento.csv",
+    "url_type": "upload",
+    "tracking_summary": {
+      "total": 207,
+      "recent": 14
+    }
+  }
+}

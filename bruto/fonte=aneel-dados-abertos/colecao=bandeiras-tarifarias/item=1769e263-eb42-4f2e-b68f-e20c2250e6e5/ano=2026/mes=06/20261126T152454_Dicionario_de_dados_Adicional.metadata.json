@@ -1,0 +1,31 @@
+{
+  "help": "https://dadosabertos.aneel.gov.br/api/3/action/help_show?name=resource_show",
+  "success": true,
+  "result": {
+    "cache_last_updated": null,
+    "cache_url": null,
+    "created": "2023-03-01T18:46:36.998209",
+    "datastore_active": false,
+    "datastore_contains_all_records_of_source_file": false,
+    "description": "",
+    "format": "PDF",
+    "hash": "",
+    "id": "1769e263-eb42-4f2e-b68f-e20c2250e6e5",
+    "last_modified": "2026-06-12T17:17:28.317996",
+    "metadata_modified": "2026-06-12T17:17:28.388443",
+    "mimetype": "application/pdf",
+    "mimetype_inner": null,
+    "name": "Dicionário de dados - Adicional",
+    "package_id": "7f43a020-6dc5-44b8-80b4-d97eaa94436c",
+    "position": 0,
+    "resource_type": null,
+    "size": 162872,
+    "state": "active",
+    "url": "https://dadosabertos.aneel.gov.br/dataset/7f43a020-6dc5-44b8-80b4-d97eaa94436c/resource/1769e263-eb42-4f2e-b68f-e20c2250e6e5/download/dm-bandeira-tarifaria-adicional.pdf",
+    "url_type": "upload",
+    "tracking_summary": {
+      "total": 64,
+      "recent": 6
+    }
+  }
+}
