@@ -19,6 +19,7 @@ interface Colecao {
     name: string
     title: string
     num_resources: number
+    resources: Recurso[]
 }
 
 interface RespostaPackageShow {
@@ -53,7 +54,8 @@ async function chamarApi(acao: string, id: string): Promise<string> {
 }
 
 function limparNome(name:string): string{
-    return name.replaceAll(' ','_')    
+    const nameSemAcento = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '') 
+    return nameSemAcento.replace(/[^a-zA-Z0-9]+/g, '_')  
 }
 
 
@@ -110,7 +112,7 @@ const pastaColecao = `bruto/fonte=${FONTE}/colecao=${dadosPackage.result.name}`
 
 await mkdir(pastaColecao, {recursive:true})
 
-await writeFile(`${pastaColecao}/metadata.json`,textoColecao)
+await writeFile(`${pastaColecao}/metadata.json`,JSON.stringify(dadosPackage, null,2))
 
 
 const pastaItem = `${pastaColecao}/item=${dados.result.id}/${pastaAnoMes}`
@@ -118,4 +120,9 @@ await mkdir(pastaItem,{recursive:true})
 
 const nomeArquivo =`${carimbo}_${limparNome(dados.result.name)}.metadata.json`
 
-await writeFile(`${pastaItem}/${nomeArquivo}`,textoRecurso,{ flag: 'wx' })
+await writeFile(`${pastaItem}/${nomeArquivo}`,JSON.stringify(dados,null,2),{ flag: 'wx' })
+
+for (const itens of dadosPackage.result.resources){
+    console.log(dadosPackage.result.name)
+    console.log(dadosPackage.result.name)
+}
