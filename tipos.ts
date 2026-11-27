@@ -43,4 +43,12 @@ export interface ResumoColecao {
   noCatalogo: number;
   naLista: number;
   salvas: number;
+  semData: number
+}
+
+export interface Portal{
+  urlApi: string;
+  fonte: string;
+  buscas: string[];
+  colecoesAvulsas: string [];
 }

@@ -4,25 +4,77 @@ import type {
   RespostaPackageShow,
   RespostaResourceShow,
   ResumoColecao,
+  Portal,
 } from "./tipos.ts";
 import { doisDigitos, limparNome, paraBrasilia } from "./formatar.ts";
-import { setTimeout as esperar } from 'node:timers/promises'
+import { setTimeout as esperar } from "node:timers/promises";
 
-const URL_API = "https://dadosabertos.aneel.gov.br/api/3/action";
-
-const FONTE = "aneel-dados-abertos";
-const GRUPOS =['distribuicao', 'tarifas', 'fiscalizacao', 'geracao', 'geracao-distribuida', 'transmissao', 'mercado', 'leiloes'];
 const falhas: string[] = [];
-const MARCA_BLOQUEIO = "BLOQUEADO";
-const PAUSA_MS = 500
 
+const PORTAIS: Record<string, Portal> = {
+  aneel: {
+    urlApi: "https://dadosabertos.aneel.gov.br/api/3/action",
+    fonte: "aneel-dados-abertos",
+    buscas: [
+      "fq=groups:distribuicao",
+      "fq=groups:tarifas",
+      "fq=groups:fiscalizacao",
+      "fq=groups:geracao",
+      "fq=groups:geracao-distribuida",
+      "fq=groups:transmissao",
+      "fq=groups:mercado",
+      "fq=groups:leiloes",
+      "fq=groups:outros-assuntos",
+    ],
+    colecoesAvulsas: [],
+  },
+  ons: {
+    urlApi: "https://dados.ons.org.br/api/3/action",
+    fonte: "ons-dados-abertos",
+    buscas: [""],
+    colecoesAvulsas: [],
+  },
+
+  'ons-teste': {
+  urlApi: 'https://dados.ons.org.br/api/3/action',
+  fonte: 'ons-dados-abertos',
+  buscas: [],
+  colecoesAvulsas: ['res_cotaareavolume', 'capacidade-geracao'],
+},
+
+ 
+  ccee: {
+    urlApi: "https://dadosabertos.ccee.org.br/api/3/action",
+    fonte: "ccee-dados-abertos",
+    buscas: [""],
+    colecoesAvulsas: [],
+  },
+
+  
+  "ccee-teste": {
+    urlApi: "https://dadosabertos.ccee.org.br/api/3/action",
+    fonte: "ccee-dados-abertos",
+    buscas: [],
+    colecoesAvulsas: ["pld_media_diaria"],
+  },
+};
+
+const portal = PORTAIS[process.argv[2]];
+
+if (portal === undefined) {
+  throw new Error("Use: node scriptmetadado.ts aneel | ons | ons-teste | ccee | ccee-teste");
+}
+
+const MARCA_BLOQUEIO = "BLOQUEADO";
+const PAUSA_MS = 500;
 
 async function chamarApi(acao: string, parametros: string): Promise<string> {
-  const urlCompleta = `${URL_API}/${acao}?${parametros}`;
-  console.log(urlCompleta);
+  const urlCompleta = `${portal.urlApi}/${acao}?${parametros}`;
 
-  await esperar(PAUSA_MS)
-  const resposta = await fetch(urlCompleta,{ signal: AbortSignal.timeout(30000) });
+  await esperar(PAUSA_MS);
+  const resposta = await fetch(urlCompleta, {
+    signal: AbortSignal.timeout(30000),
+  });
 
   if (resposta.status === 403) {
     throw new Error(
@@ -40,18 +92,16 @@ async function chamarApi(acao: string, parametros: string): Promise<string> {
 async function salvarRecurso(
   idRecurso: string,
   pastaColecao: string,
-): Promise<void> {
+): Promise<boolean> {
   const textoRecurso = await chamarApi("resource_show", `id=${idRecurso}`);
   const dados: RespostaResourceShow = JSON.parse(textoRecurso);
   const ultimaModificacao = dados.result.last_modified;
 
   let dataBrasilia: Date;
-
+  let semData: boolean = false;
   if (ultimaModificacao === null) {
     dataBrasilia = agoraBrasilia;
-    console.log(
-      `O recurso ${dados.result.id} não tinha data de modificação portanto usamos a data de extração`,
-    );
+    semData = true;
   } else {
     const ultimaModificacaoUtc = ultimaModificacao + "Z";
     const data = new Date(ultimaModificacaoUtc);
@@ -74,14 +124,15 @@ async function salvarRecurso(
       flag: "wx",
     },
   );
-}
 
+  return semData;
+}
 
 async function salvarColecao(idColecao: string): Promise<ResumoColecao> {
   const textoColecao = await chamarApi("package_show", `id=${idColecao}`);
   const dadosPackage: RespostaPackageShow = JSON.parse(textoColecao);
 
-  const pastaColecao = `bruto/fonte=${FONTE}/colecao=${dadosPackage.result.name}`;
+  const pastaColecao = `bruto/fonte=${portal.fonte}/colecao=${dadosPackage.result.name}`;
 
   await mkdir(pastaColecao, { recursive: true });
 
@@ -91,10 +142,15 @@ async function salvarColecao(idColecao: string): Promise<ResumoColecao> {
   );
 
   let fichasSalvas = 0;
+  let fichasSemData = 0;
   for (const item of dadosPackage.result.resources) {
     try {
-      await salvarRecurso(item.id, pastaColecao);
+      const semData = await salvarRecurso(item.id, pastaColecao);
       fichasSalvas += 1;
+      if (fichasSalvas % 100 === 0) {
+        console.log(`${fichasSalvas /100}00 de ${dadosPackage.result.num_resources}recursos`)
+      }
+      if (semData) fichasSemData += 1;
     } catch (error) {
       if (error instanceof Error && error.message.startsWith(MARCA_BLOQUEIO)) {
         throw error;
@@ -111,9 +167,9 @@ async function salvarColecao(idColecao: string): Promise<ResumoColecao> {
     noCatalogo: dadosPackage.result.num_resources,
     naLista: dadosPackage.result.resources.length,
     salvas: fichasSalvas,
+    semData: fichasSemData,
   };
 }
-
 
 const agoraBrasilia = paraBrasilia(new Date());
 const agrBrasiliaAno = agoraBrasilia.getUTCFullYear();
@@ -125,52 +181,68 @@ const agrBrasiliaSegundo = doisDigitos(agoraBrasilia.getUTCSeconds());
 const carimbo = `${agrBrasiliaAno}${agrBrasiliaMes}${agrBrasiliaDia}T${agrBrasiliaHora}${agrBrasiliaMinuto}${agrBrasiliaSegundo}`;
 console.log(carimbo);
 
-
 const resumos: ResumoColecao[] = [];
 const colecoesVistas = new Set<string>();
 
-for(const grupo of GRUPOS){
-const textoRespostaBusca = await chamarApi(
-  "package_search",
-  `rows=1000&fq=groups:${grupo}`,
-);
-
-const dadosRespostaBusca: RespostaPackageSearch =
-  JSON.parse(textoRespostaBusca);
-
-  console.log(dadosRespostaBusca.result.count);
-
-  if(dadosRespostaBusca.result.count > dadosRespostaBusca.result.results.length){
-    falhas.push(`${grupo} tem  ${dadosRespostaBusca.result.count} mas só vieram ${dadosRespostaBusca.result.results.length}`)
+async function processarColecao(nome: string): Promise<void> {
+  if (colecoesVistas.has(nome)) {
+    console.log(`Coleção ${nome} já processada em outro grupo, pulando`);
+    return;
   }
+  colecoesVistas.add(nome);
 
-  if(dadosRespostaBusca.result.count === 0){
-    falhas.push(`O ${grupo} veio vazio talvez devido a um erro de digitação`)
-  }
-
-for (const colecao of dadosRespostaBusca.result.results) {
-  if (colecoesVistas.has(colecao.name)) {
-  console.log(`Coleção ${colecao.name} já processada em outro grupo, pulando`);
-  continue;
-}
-colecoesVistas.add(colecao.name);
   try {
-    const resumo = await salvarColecao(colecao.name);
+    const resumo = await salvarColecao(nome);
     resumos.push(resumo);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith(MARCA_BLOQUEIO)) {
       throw error;
     }
-    console.log(`ERRO na Colecao ${colecao.name}: ${error}`);
-    falhas.push(`Uma coleção ${colecao.name} falhou ${error}`);
+    console.log(`ERRO na Colecao ${nome}: ${error}`);
+    falhas.push(`Uma coleção ${nome} falhou ${error}`);
   }
 }
+
+for (const busca of portal.buscas) {
+  const textoRespostaBusca = await chamarApi(
+    "package_search",
+    `rows=1000&${busca}`,
+  );
+
+  const dadosRespostaBusca: RespostaPackageSearch =
+    JSON.parse(textoRespostaBusca);
+
+  console.log(dadosRespostaBusca.result.count);
+
+  if (
+    dadosRespostaBusca.result.count > dadosRespostaBusca.result.results.length
+  ) {
+    falhas.push(
+      `${busca} tem  ${dadosRespostaBusca.result.count} mas só vieram ${dadosRespostaBusca.result.results.length}`,
+    );
+  }
+
+  if (dadosRespostaBusca.result.count === 0) {
+    falhas.push(`O ${busca} veio vazio talvez devido a um erro de digitação`);
+  }
+  let contador = 0;
+  for (const colecao of dadosRespostaBusca.result.results) {
+    contador += 1;
+    console.log(
+      `[${contador}/${dadosRespostaBusca.result.results.length}] ${colecao.name}`,
+    );
+    await processarColecao(colecao.name);
+  }
 }
 
-
+for (const nome of portal.colecoesAvulsas) {
+  await processarColecao(nome);
+}
 
 console.table(resumos);
-console.log(`${colecoesVistas.size} encontradas , ${resumos.length} processados`)
+console.log(
+  `${colecoesVistas.size} encontradas , ${resumos.length} processados`,
+);
 
 let total = 0;
 for (const ficha of resumos) {
@@ -182,6 +254,19 @@ if (falhas.length > 0) {
   for (const falha of falhas) {
     console.log(falha);
   }
-} 
+}
 
 
+const relatorio = {
+  portal: process.argv[2],
+  carimbo: carimbo,
+  colecoesEncontradas: colecoesVistas.size,
+  colecoesProcessadas: resumos.length,
+  totalFichas: total,
+  resumos: resumos,
+  falhas: falhas,
+};
+
+await mkdir('relatorios', {recursive:true})
+
+await writeFile(`relatorios/${carimbo}_${process.argv[2]}.json`,JSON.stringify(relatorio, null, 2))
